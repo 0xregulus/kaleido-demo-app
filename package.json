@@ -1,0 +1,10 @@
+{
+  "name": "rhine-custody-demo",
+  "version": "1.0.0",
+  "description": "Rhine Digital — EMEA Institutional Custody Platform Demo (Kaleido Integration). Zero dependencies.",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {}
+}

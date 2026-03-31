@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Rhine Digital — Institutional Custody Platform</title>
+<link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+
+<header>
+  <div class="logo">R</div>
+  <div class="brand">
+    <h1>Rhine Digital</h1>
+    <p>Institutional Custody Platform</p>
+  </div>
+  <div class="header-right">
+    <span class="status-pill pill-emea">EMEA</span>
+    <span class="status-pill pill-sandbox" id="envBadge">Sandbox</span>
+  </div>
+</header>
+
+<div class="app">
+  <!-- ─── Sidebar ──────────────────────────────────── -->
+  <aside class="sidebar">
+    <div class="section-label">Kaleido Connection</div>
+    <div class="field">
+      <label>HD Wallet URL</label>
+      <input id="cfgWalletUrl" type="text" placeholder="https://env-svc-hdwallet.region.kaleido.io">
+      <div class="hint">HD Wallet service base URL</div>
+    </div>
+    <div class="field">
+      <label>Node RPC URL</label>
+      <input id="cfgNodeUrl" type="text" placeholder="https://env-node-rpc.region.kaleido.io">
+      <div class="hint">Blockchain RPC endpoint</div>
+    </div>
+
+    <div class="section-label">App Credentials</div>
+    <div class="field">
+      <label>App ID</label>
+      <input id="cfgAppId" type="text" placeholder="u0xxxxxxxx">
+    </div>
+    <div class="field">
+      <label>App Password</label>
+      <input id="cfgAppPass" type="password" placeholder="Enter password">
+    </div>
+
+    <div class="section-label">Transaction Parameters</div>
+    <div class="field">
+      <label>Recipient Address</label>
+      <input id="cfgRecipient" type="text" placeholder="0x1111...1111">
+    </div>
+    <div class="field">
+      <label>Chain ID</label>
+      <input id="cfgChainId" type="text" placeholder="12345">
+    </div>
+
+    <div class="sidebar-actions">
+      <button class="btn btn-mint" onclick="saveConfig()">Save Config</button>
+      <button class="btn btn-outline" onclick="resetAll()">Reset</button>
+    </div>
+
+    <!-- Live State -->
+    <div class="section-label">Live State</div>
+    <div class="state-panel">
+      <div class="state-row"><span class="state-key">WALLET_ID</span><span class="state-val empty" id="stWalletId">—</span></div>
+      <div class="state-row"><span class="state-key">ACCOUNT</span><span class="state-val empty" id="stAccount">—</span></div>
+      <div class="state-row"><span class="state-key">NONCE</span><span class="state-val" id="stNonce">0</span></div>
+      <div class="state-row"><span class="state-key">SIGNED_TX</span><span class="state-val empty" id="stSignedTx">—</span></div>
+      <div class="state-row"><span class="state-key">TX_HASH</span><span class="state-val empty" id="stTxHash">—</span></div>
+    </div>
+  </aside>
+
+  <!-- ─── Main ─────────────────────────────────────── -->
+  <main class="main">
+    <div class="steps-header">Custody Workflow — 5-Step Demo</div>
+
+    <!-- Step 1: Create Wallet -->
+    <div class="step" id="step1">
+      <div class="step-header" onclick="toggleStep(1)">
+        <div class="step-num">1</div>
+        <div class="step-info">
+          <div class="step-title">Create HD Wallet</div>
+          <div class="step-subtitle">POST /api/v1/wallets — One wallet per institutional client</div>
+        </div>
+        <button class="step-execute" onclick="event.stopPropagation(); runStep(1)">Execute</button>
+      </div>
+      <div class="step-body">
+        <div class="step-desc">
+          Provisions a new BIP-32/44 HD wallet. The mnemonic seed is the root of the entire key tree — one seed, unlimited derived addresses. In production, the mnemonic is stored in the HSM and never returned to the caller.
+        </div>
+        <div class="panels">
+          <div class="panel">
+            <div class="panel-label req"><span class="method method-post">POST</span> Request</div>
+            <div class="panel-url" id="step1Url"></div>
+            <div class="panel-body" id="step1Req">Awaiting execution...</div>
+          </div>
+          <div class="panel">
+            <div class="panel-label res" id="step1ResLabel">Response</div>
+            <div class="panel-body" id="step1Res">—</div>
+          </div>
+        </div>
+        <div id="step1Alert"></div>
+      </div>
+    </div>
+
+    <!-- Step 2: Derive Account -->
+    <div class="step" id="step2">
+      <div class="step-header" onclick="toggleStep(2)">
+        <div class="step-num">2</div>
+        <div class="step-info">
+          <div class="step-title">Derive Account (BIP-32/44)</div>
+          <div class="step-subtitle">GET /api/v1/wallets/{id}/accounts/0 — Deterministic derivation</div>
+        </div>
+        <button class="step-execute" onclick="event.stopPropagation(); runStep(2)">Execute</button>
+      </div>
+      <div class="step-body">
+        <div class="step-desc">
+          Deterministic derivation via BIP-32/44. The address is recreatable from the mnemonic alone — no database lookup. That is what makes HD wallets auditable even in disaster recovery. Each additional client account is derived at the next index.
+        </div>
+        <div class="panels">
+          <div class="panel">
+            <div class="panel-label req"><span class="method method-get">GET</span> Request</div>
+            <div class="panel-url" id="step2Url"></div>
+            <div class="panel-body" id="step2Req">Awaiting execution...</div>
+          </div>
+          <div class="panel">
+            <div class="panel-label res" id="step2ResLabel">Response</div>
+            <div class="panel-body" id="step2Res">—</div>
+          </div>
+        </div>
+        <div id="step2Alert"></div>
+      </div>
+    </div>
+
+    <!-- Step 3: Sign Transaction -->
+    <div class="step" id="step3">
+      <div class="step-header" onclick="toggleStep(3)">
+        <div class="step-num">3</div>
+        <div class="step-info">
+          <div class="step-title">Sign Transaction (Key Never Leaves HSM)</div>
+          <div class="step-subtitle">POST /api/v1/wallets/{id}/accounts/0/sign — RLP-encoded output</div>
+        </div>
+        <button class="step-execute" onclick="event.stopPropagation(); runStep(3)">Execute</button>
+      </div>
+      <div class="step-body">
+        <div class="step-desc">
+          Signing happens entirely inside the HD Wallet service. What comes back is an RLP-encoded signed transaction, ready to broadcast. The private key never appears in the request, the response, or any log. This is the HSM boundary in practice — not policy, architecture.
+        </div>
+        <div class="panels">
+          <div class="panel">
+            <div class="panel-label req"><span class="method method-post">POST</span> Request</div>
+            <div class="panel-url" id="step3Url"></div>
+            <div class="panel-body" id="step3Req">Awaiting execution...</div>
+          </div>
+          <div class="panel">
+            <div class="panel-label res" id="step3ResLabel">Response</div>
+            <div class="panel-body" id="step3Res">—</div>
+          </div>
+        </div>
+        <div id="step3Alert"></div>
+      </div>
+    </div>
+
+    <!-- Step 4: Key Export Blocked -->
+    <div class="step" id="step4">
+      <div class="step-header" onclick="toggleStep(4)">
+        <div class="step-num">4</div>
+        <div class="step-info">
+          <div class="step-title">Key Export Blocked (Isolation Proof)</div>
+          <div class="step-subtitle">GET /api/v1/wallets/{id}/accounts/0/export — Expected: HTTP 401</div>
+        </div>
+        <button class="step-execute" onclick="event.stopPropagation(); runStep(4)">Execute</button>
+      </div>
+      <div class="step-body">
+        <div class="step-desc">
+          Attempts to export the private key directly. HTTP 401 — not just forbidden, fully unauthorized. The endpoint does not exist as far as this caller is concerned. Kaleido enforces key isolation at the API contract level, not just by access policy. The signing API is exposed. The key material is never. This is what you show auditors and regulators.
+        </div>
+        <div class="panels">
+          <div class="panel">
+            <div class="panel-label req"><span class="method method-get">GET</span> Request</div>
+            <div class="panel-url" id="step4Url"></div>
+            <div class="panel-body" id="step4Req">Awaiting execution...</div>
+          </div>
+          <div class="panel">
+            <div class="panel-label res" id="step4ResLabel">Response</div>
+            <div class="panel-body" id="step4Res">—</div>
+          </div>
+        </div>
+        <div id="step4Alert"></div>
+      </div>
+    </div>
+
+    <!-- Step 5: Broadcast -->
+    <div class="step" id="step5">
+      <div class="step-header" onclick="toggleStep(5)">
+        <div class="step-num">5</div>
+        <div class="step-info">
+          <div class="step-title">Broadcast Signed Transaction</div>
+          <div class="step-subtitle">POST (Node RPC) — eth_sendRawTransaction JSON-RPC</div>
+        </div>
+        <button class="step-execute" onclick="event.stopPropagation(); runStep(5)">Execute</button>
+      </div>
+      <div class="step-body">
+        <div class="step-desc">
+          Broadcasts the RLP-encoded signed transaction to the Kaleido node via standard eth_sendRawTransaction JSON-RPC. The node validates the signature, includes the transaction in a block, and returns the transaction hash. Nonce auto-increments for subsequent transactions.
+        </div>
+        <div class="panels">
+          <div class="panel">
+            <div class="panel-label req"><span class="method method-post">POST</span> Request</div>
+            <div class="panel-url" id="step5Url"></div>
+            <div class="panel-body" id="step5Req">Awaiting execution...</div>
+          </div>
+          <div class="panel">
+            <div class="panel-label res" id="step5ResLabel">Response</div>
+            <div class="panel-body" id="step5Res">—</div>
+          </div>
+        </div>
+        <div id="step5Alert"></div>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<script src="/js/app.js"></script>
+</body>
+</html>
